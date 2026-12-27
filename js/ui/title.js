@@ -25,10 +25,13 @@ export default {
       isl.subtitle ? h('p', { text: isl.subtitle }) : null));
 
     const fresh = !st.stationsDone.length && !st.session;
-    wrap.appendChild(h('div', { class: 'title-guide' },
+    // מלווה (לואיסה): ג׳רלד מימין לבועה ולואיסה משמאלה – שתיהן ממסגרות את הבועה, באותו קו תחתון
+    const comp = theme.art && theme.art.companion;
+    wrap.appendChild(h('div', { class: 'title-guide' + (comp ? ' with-comp' : '') },
       img('art/shared/guide-happy.png', '', 'guide big'),
       h('div', { class: 'bubble' }, fresh ? (isl.welcome || 'היי! אני ג׳רלד. בואי נצא יחד למסע!') :
-        'איזה כיף שחזרת! ' + st.stationsDone.length + ' מתוך ' + isl.stations.length + ' תחנות כבר מאחורינו.')));
+        'איזה כיף שחזרת! ' + st.stationsDone.length + ' מתוך ' + isl.stations.length + ' תחנות כבר מאחורינו.'),
+      comp ? img(comp, 'לואיסה', 'comp-big') : null)); // ג׳רלד מימין, הבועה באמצע, לואיסה משמאל
 
     const dock = theme.art && theme.art.dock; // מזח (nile): הדמויות עומדות עליו בשתי שורות
     const avs = h('div', { class: 'avs pick' + (dock ? ' on-dock' : ''), role: 'radiogroup', 'aria-label': 'הדמות שלך במסע' });
