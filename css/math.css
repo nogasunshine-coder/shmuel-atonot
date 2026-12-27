@@ -20,11 +20,11 @@ body[data-themed] .island-title { background-color: var(--sky); }
 .q-expr { margin: 4px 0 8px; }
 .how { text-align: center; color: var(--muted); margin: 4px 0 10px; line-height: 1.45; }
 
-/* --- מקום להקלדה --- */
-.slot { display: inline-block; min-width: 2.2em; height: 1.5em; line-height: 1.45em; padding: 0 6px; border-radius: 10px; background: #fff; border: 3px solid var(--line); color: var(--ink); text-align: center; font-weight: 800; direction: ltr; vertical-align: middle; }
-.slot.now { border-color: var(--sun-d); background: var(--hl); -webkit-animation: caret 1.3s ease-in-out infinite; animation: caret 1.3s ease-in-out infinite; }
-.slot.ok { border-color: var(--leaf); background: var(--soft); color: var(--leaf-d); -webkit-animation: none; animation: none; }
-.slot.typing { -webkit-animation: none; animation: none; }
+/* --- מקום להקלדה (רק בתרגילי חשבון; לא חל על משבצות של סידור אירועים) --- */
+.slot:not(li) { display: inline-block; min-width: 2.2em; height: 1.5em; line-height: 1.45em; padding: 0 6px; border-radius: 10px; background: #fff; border: 3px solid var(--line); color: var(--ink); text-align: center; font-weight: 800; direction: ltr; vertical-align: middle; }
+.slot.now:not(li) { border-color: var(--sun-d); background: var(--hl); -webkit-animation: caret 1.3s ease-in-out infinite; animation: caret 1.3s ease-in-out infinite; }
+.slot.ok:not(li) { border-color: var(--leaf); background: var(--soft); color: var(--leaf-d); -webkit-animation: none; animation: none; }
+.slot.typing:not(li) { -webkit-animation: none; animation: none; }
 .big-slot { font-size: 1.8rem; min-width: 2.6em; }
 button.slot { font: inherit; font-weight: 800; cursor: pointer; }
 @-webkit-keyframes caret { 50% { border-color: var(--sun); } } @keyframes caret { 50% { border-color: var(--sun); } }
@@ -202,3 +202,15 @@ table.skills th { color: var(--muted); font-weight: 600; }
   .title-guide.with-comp .bubble { font-size: .9rem; padding-left: 8px; padding-right: 8px; }
 }
 @media (min-width: 700px) { .title-guide .comp-big { width: 136px; height: 136px; } }
+
+/* מפה: הדמות הנבחרת (משמאל) ולואיסה (מימין) עומדות יחד על אבן התחנה הפעילה. האבן מוגדלת, הדמויות לא מוקטנות.
+   עוגן: כפות הרגליים והפרסות על המשטח העליון של האבן (כ-55% מגובה האיור). בלי דגל – הדמויות מסמנות את המיקום, והאבן מוארת בעדינות. */
+.station.on-stone.party { width: 22%; z-index: 3; }
+.stone-wrap.party .party-av, .stone-wrap.party .party-comp { position: absolute; pointer-events: none; }
+.stone-wrap.party .party-av { left: 32%; top: 55%; width: 72.7%; -webkit-transform: translate(-50%, -97%); transform: translate(-50%, -97%); }
+.stone-wrap.party .party-comp { left: 70%; top: 57%; width: 43%; -webkit-transform: translate(-50%, -96%); transform: translate(-50%, -96%); }
+.stone-wrap.party .tok, .stone-wrap.party .comp { display: block; width: 100%; height: auto; -webkit-animation: hop 2.2s ease-in-out infinite; animation: hop 2.2s ease-in-out infinite; }
+.stone-wrap.party .comp { -webkit-animation-delay: .5s; animation-delay: .5s; }
+.station.party .sign { z-index: 2; }
+.station.on-stone.party .marker.stone { -webkit-filter: drop-shadow(0 0 3px rgba(255,236,170,.95)) drop-shadow(0 0 8px rgba(231,210,160,.85)); filter: drop-shadow(0 0 3px rgba(255,236,170,.95)) drop-shadow(0 0 8px rgba(231,210,160,.85)); }
+@media (prefers-reduced-motion: reduce) { .stone-wrap.party .tok, .stone-wrap.party .comp { -webkit-animation: none; animation: none; } }

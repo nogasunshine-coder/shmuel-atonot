@@ -60,12 +60,18 @@ export default {
       map.appendChild(svg);
     }
 
+    // ערכה עם מלווה (לואיסה): הדמות הנבחרת והמלווה עומדות יחד על אבן התחנה הפעילה – הן הסימון של המיקום (בלי דגל)
+    const comp = stone && theme.art && theme.art.companion;
     isl.stations.forEach((s, i) => {
       const state = st.stationsDone.indexOf(s.id) >= 0 ? 'done' : (i === currentIdx ? 'current' : 'locked');
+      const party = comp && state === 'current' && !allDone;
       const label = s.title + ' – ' + (state === 'done' ? 'הושלמה. אפשר להתאמן שוב' : state === 'current' ? 'התחנה הבאה' : 'נעולה');
-      map.appendChild(h('button', { class: 'station ' + state + (stone ? ' on-stone' : ''), type: 'button', style: pos(s.pos), 'aria-label': label,
+      map.appendChild(h('button', { class: 'station ' + state + (stone ? ' on-stone' : '') + (party ? ' party' : ''), type: 'button', style: pos(s.pos), 'aria-label': label,
         onclick: () => tapStation(ctx, isl, s, state, wrap) },
-        stone ? h('span', { class: 'stone-wrap' }, img(stone, '', 'marker stone'), state === 'locked' ? icon('lock', 'st-lock') : icon('flag', 'st-flag ' + state), state === 'done' ? icon('check', 'st-done') : null)
+        party ? h('span', { class: 'stone-wrap party' }, img(stone, '', 'marker stone'),
+            h('span', { class: 'party-av', 'aria-hidden': 'true' }, avatarImg(p.avatar, 'tok')),
+            h('span', { class: 'party-comp', 'aria-hidden': 'true' }, img(theme.art.companion, '', 'comp')))
+          : stone ? h('span', { class: 'stone-wrap' }, img(stone, '', 'marker stone'), state === 'locked' ? icon('lock', 'st-lock') : icon('flag', 'st-flag ' + state), state === 'done' ? icon('check', 'st-done') : null)
           : img('art/shared/station-' + state + '.svg', '', 'marker'),
         h('span', { class: 'sign' }, state === 'done' ? icon('check', 'st-chk') : null, s.title)));
     });
@@ -79,9 +85,9 @@ export default {
     }
     // הדמות עומדת ליד המשטח של התחנה הנוכחית (עוגן: מרכז-תחתית הדמות)
     const at = allDone ? isl.finale.pos : (currentIdx >= 0 ? isl.stations[currentIdx].pos : isl.map.start);
-    map.appendChild(h('div', { class: 'avatar-token', style: pos([at[0] - 8, at[1] + 2]), 'aria-hidden': 'true' }, avatarImg(p.avatar, 'tok')));
-    // מלווה משנית (לואיסה): צועדת ליד הדמות במפה בלבד
-    if (theme.art && theme.art.companion) map.appendChild(h('div', { class: 'companion-token', style: pos([at[0] + 8, at[1] + 3]), 'aria-hidden': 'true' }, img(theme.art.companion, '', 'comp')));
+    if (!(comp && !allDone)) map.appendChild(h('div', { class: 'avatar-token', style: pos([at[0] - 8, at[1] + 2]), 'aria-hidden': 'true' }, avatarImg(p.avatar, 'tok')));
+    // מלווה משנית (לואיסה): בסוף המסע – ליד הדמות, ליד האוצר
+    if (theme.art && theme.art.companion && !(comp && !allDone)) map.appendChild(h('div', { class: 'companion-token', style: pos([at[0] + 8, at[1] + 3]), 'aria-hidden': 'true' }, img(theme.art.companion, '', 'comp')));
     wrap.appendChild(h('div', { class: 'map-frame' }, map));
 
     // --- פעולות ---

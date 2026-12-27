@@ -53,7 +53,7 @@ function showQuestion(ctx, wrap, isl, theme, s, title) {
   // --- ראש: חזרה, כותרת והתקדמות ---
   const pp = phaseProgress(s);
   const slots = h('div', { class: 'slots', 'aria-label': 'שאלה ' + (pp.index + 1) + ' מתוך ' + pp.total });
-  for (let i = 0; i < pp.total; i++) slots.appendChild(img(i < pp.index ? 'art/shared/gem.png' : 'art/shared/gem-empty.svg', '', 'slot' + (i === pp.index ? ' now' : '')));
+  for (let i = 0; i < pp.total; i++) slots.appendChild(img(i < pp.index ? 'art/shared/gem.png' : 'art/shared/gem-empty.svg', '', 'gslot' + (i === pp.index ? ' now' : '')));
   wrap.appendChild(h('div', { class: 'task-top' },
     h('button', { class: 'round-btn back', type: 'button', 'aria-label': 'חזרה למפה', onclick: () => { snd.tap(); ctx.go('island', { island: isl.id }); } }, icon('back')),
     h('div', { class: 'plaque' }, h('b', { text: title }),
