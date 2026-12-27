@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "about": "ספריית ערכות עיצוב משותפת. אי בוחר ערכה לפי מזהה, ומשתמש בצבעים ובנכסים שכבר קיימים.",
+  "themes": {
+    "default": {
+      "label": "ברירת מחדל",
+      "colors": {
+        "sky": "#dbeafe",
+        "bg": "#f8fafc",
+        "ink": "#1e293b",
+        "accent": "#2563eb",
+        "accentDark": "#1e40af",
+        "soft": "#e0e7ff",
+        "warm": "#fcd34d",
+        "card": "#ffffff",
+        "muted": "#64748b"
+      },
+      "art": {
+        "map": "art/themes/shmuel/map.png",
+        "thumb": "art/themes/shmuel/island-thumb.png",
+        "title": "art/themes/shmuel/title-bg.png"
+      }
+    },
+    "shmuel": {
+      "label": "ארץ ישראל המקראית – בעקבות האתונות",
+      "colors": {
+        "sky": "#D7E4EC",
+        "bg": "#F4E9D5",
+        "ink": "#303C2C",
+        "accent": "#4C6542",
+        "accentDark": "#354C30",
+        "soft": "#DFE7D5",
+        "warm": "#E7D2A0",
+        "card": "#FFFDF6",
+        "muted": "#5C6253",
+        "leaf": "#4C6542",
+        "leaf-d": "#354C30",
+        "sun": "#E7D2A0",
+        "sun-d": "#B99A56",
+        "coral": "#B6856B",
+        "coral-d": "#8E604A",
+        "wood": "#899E73",
+        "wood-d": "#5E7150",
+        "wood-l": "#F6EEDC",
+        "paper": "#FFFDF6",
+        "paper-edge": "#DDD0B4",
+        "line": "#DCD0B6",
+        "sky-2": "#E6EEF3",
+        "viz-a": "#4C6542",
+        "viz-a-d": "#354C30",
+        "viz-a-l": "#BBC6A0",
+        "viz-b": "#B6856B",
+        "viz-b-d": "#8E604A",
+        "viz-c": "#E7D2A0",
+        "viz-c-d": "#B99A56",
+        "viz-d": "#899E73",
+        "viz-d-d": "#5E7150",
+        "viz-soft": "#DFE7D5",
+        "viz-soft-d": "#BBC6A0",
+        "hl": "#FBF4E2",
+        "hl-d": "#E7D2A0"
+      },
+      "art": {
+        "map": "art/themes/shmuel/map.png",
+        "thumb": "art/themes/shmuel/island-thumb.png",
+        "title": "art/themes/shmuel/title-bg.png",
+        "station": "art/themes/shmuel/stepping-stone.png",
+        "dock": "art/themes/shmuel/avatar-dock.png",
+        "companion": "art/themes/shmuel/luisa.png"
+      },
+      "dockLayout": {
+        "stage": 46,
+        "artTop": 0,
+        "artLeft": 2,
+        "artWidth": 96,
+        "front": 74,
+        "back": 46,
+        "frontW": 17.5,
+        "frontH": 70,
+        "backW": 14.5,
+        "backH": 56
+      }
+    }
+  }
+}

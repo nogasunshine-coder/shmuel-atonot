@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "about": "רשימת האיים. world = מיקום באחוזים על איור מפת העולם (מרכז האי).",
+  "islands": [
+    {
+      "id": "shmuel",
+      "file": "shmuel.json",
+      "world": [
+        50,
+        40
+      ],
+      "thumb": "art/themes/shmuel/island-thumb.png"
+    }
+  ]
+}
