@@ -54,9 +54,44 @@ export function finaleQueue(island, weak, count, rnd) {
   return chosen.map(e => ({ key: e.key, station: e.station, item: clone(e.item), pass: 1, state: null }));
 }
 
+/**
+ * תור לאתגר המצטבר (finaleAll): השאלות הקבועות + מכסה מכל פרק.
+ * • בכל פרק: קודם שאלות לחיזוק, ואז אקראיות. כך כל הפרקים מיוצגים תמיד.
+ * • בלי כפילויות: שאלות שהתוכן שלהן כבר נמצא בשאלות הקבועות (exclude) לא נבחרות, ואף שאלה לא נבחרת פעמיים.
+ * • השאלות הקבועות משובצות לאורך הסבב (לא כולן בהתחלה), וסדר האירועים הגדול – בסוף.
+ */
+export function quotaFinaleQueue(island, fin, weak, rnd) {
+  rnd = rnd || Math.random; weak = weak || [];
+  const ex = fin.exclude || [];
+  const fixed = (fin.fixed || []).map(id => fin.items.filter(it => it.id === id)[0]).filter(Boolean)
+    .map(it => ({ key: fin.id + '/' + it.id, station: fin.id, item: it }));
+  const picks = [];
+  Object.keys(fin.quota || {}).forEach(ch => {
+    const pool = [];
+    island.stations.filter(st => String(st.ch) === ch).forEach(st => st.items.forEach(it => {
+      const key = st.id + '/' + it.id;
+      if (it.type !== 'story' && ex.indexOf(key) < 0) pool.push({ key: key, station: st.id, item: it });
+    }));
+    const w = shuffle(pool.filter(e => weak.indexOf(e.key) >= 0), rnd), rest = shuffle(pool.filter(e => weak.indexOf(e.key) < 0), rnd);
+    w.concat(rest).slice(0, fin.quota[ch]).forEach(e => picks.push(e));
+  });
+  let q = shuffle(picks, rnd);
+  const last = fixed.length ? fixed[0] : null; // הראשונה ברשימת הקבועות (סדר האירועים) – בסוף הסבב
+  const mid = fixed.slice(1);
+  mid.forEach((e, k) => { const at = Math.round((k + 1) * q.length / (mid.length + 1)); q.splice(at, 0, e); });
+  if (last) q.push(last);
+  return q.map(e => ({ key: e.key, station: e.station, item: clone(e.item), pass: 1, state: null }));
+}
+
+/** תור "מה שקשה לי": כל השאלות שברשימת החיזוק (entries מ-parts.allEntries), בסדר מעורבב. */
+export function weakQueue(entries, weak, rnd) {
+  return shuffle(entries.filter(e => weak.indexOf(e.key) >= 0), rnd || Math.random)
+    .map(e => ({ key: e.key, station: e.station, item: clone(e.item), pass: 1, state: null }));
+}
+
 export function newSession(o) {
   return {
-    id: uid(), mode: o.mode, island: o.island, station: o.station || null,
+    id: uid(), mode: o.mode, island: o.island, station: o.station || null, part: o.part || null,
     queue: o.queue, i: 0, phase: 'main', missed: [], results: {}, newGems: 0,
     options: { hints: true, immediateFeedback: true },
     startedAt: new Date().toISOString(), done: false

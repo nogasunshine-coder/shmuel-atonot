@@ -12,6 +12,7 @@ import { icon } from './icons.js';
 import { generate } from '../core/gen.js';
 import { openToolbox } from './toolbox.js';
 import { openStory } from './story.js';
+import { finaleOfSession } from '../core/parts.js';
 
 // ג׳רלד – המלווה המשותף לכל האיים. שלושה מצבים; עד שיגיעו האיורים הייעודיים, שלושת הקבצים זהים.
 const GUIDE = { base: 'art/shared/guide.png', happy: 'art/shared/guide-happy.png', hint: 'art/shared/guide-hint.png' };
@@ -32,7 +33,7 @@ export default {
     const wrap = h('div', { class: 'station-screen' }); applyTheme(wrap, theme);
     main.appendChild(wrap);
     const stObj = s.station ? isl.stations.filter(x => x.id === s.station)[0] : null;
-    const title = s.mode === 'finale' ? isl.finale.title : (stObj ? stObj.title : 'אימון: מה שקשה לי');
+    const title = s.mode === 'finale' || s.finale ? finaleOfSession(isl, s).title : (stObj ? stObj.title : 'אימון: מה שקשה לי');
     showQuestion(ctx, wrap, isl, theme, s, title);
   }
 };
@@ -69,6 +70,9 @@ function showQuestion(ctx, wrap, isl, theme, s, title) {
   const card = h('div', { class: 'card' + (e.item.needsReview ? ' review' : '') });
   const fb = h('div', { class: 'fb' });
   if (e.item.layer && LAYER[e.item.layer]) card.appendChild(h('div', { class: 'layer-tag', text: LAYER[e.item.layer] }));
+  // מקור השאלה: שאלה של המורה (בשאלה פתוחה התג מוצג בתוך הפעילות) או שאלת העמקה
+  if (e.item.teacher && e.item.type !== 'open') card.appendChild(h('div', { class: 'teacher-tag', text: '📝 משאלות החזרה של המורה' }));
+  else if (e.item.deepen) card.appendChild(h('div', { class: 'teacher-tag deepen', text: '💡 שאלת העמקה' }));
   wrap.appendChild(h('div', { class: 'board' }, h('div', { class: 'board-head' }, guide, bubble), card));
   wrap.appendChild(fb);
 
@@ -178,11 +182,13 @@ function finish(ctx, wrap, isl, s) {
     gems = s.newGems; side = happy;
     if (st.badge) badge = st.badge;
   } else if (s.mode === 'finale') {
-    ist.finaleDone = true; ist.trophy = true;
+    const fin = finaleOfSession(isl, s);
+    const all = isl.finaleAll && fin === isl.finaleAll;
+    if (all) ist.trophyAll = true; else { ist.finaleDone = true; ist.trophy = true; }
     title = 'פתחת את האוצר!';
-    text = 'השלמת את כל השביל של ' + isl.title + '. איזו הרפתקה!';
+    text = all ? 'השלמת את כל המסע – מהאתונות ועד המלך. איזו הרפתקה!' : 'השלמת את כל השביל של ' + isl.title + '. איזו הרפתקה!';
     main = 'art/shared/chest-open.png'; side = happy;
-    if (isl.finale.badge) badge = isl.finale.badge;
+    if (fin.badge) badge = fin.badge;
   } else {
     const got = prog.awardPracticeStar(p.id, isl.id, s.id);
     title = 'סבב האימון הושלם!';

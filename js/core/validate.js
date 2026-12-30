@@ -131,6 +131,38 @@ export function validateIsland(isl, ctx) {
     else isl.toolbox.forEach((t, ti) => { const tp = 'toolbox[' + ti + ']'; text(tp + '.title', t && t.title, true); text(tp + '.why', t && t.why, true); if (t && t.example && GENERATORS.indexOf(t.example.gen) < 0) err(tp + '.example.gen', 'מחולל לא מוכר'); });
   }
   if (isl.finale) { if (isl.finale.pos) pos('finale.pos', isl.finale.pos); if (isl.finale.count !== undefined && (typeof isl.finale.count !== 'number' || isl.finale.count < 1)) err('finale.count', 'מספר שאלות לא תקין'); }
+  // --- אי עם חלקים: כל תחנה בחלק אחד בדיוק, שביל לכל חלק, ואתגר מצטבר תקין ---
+  if (isl.parts !== undefined) {
+    if (!Array.isArray(isl.parts) || isl.parts.length < 2) err('parts', 'parts צריך להיות רשימה של לפחות 2 חלקים');
+    else {
+      const owner = {};
+      isl.parts.forEach((pt, pi) => {
+        const pp = 'parts[' + pi + ']';
+        if (!pt || !isStr(pt.id)) { err(pp + '.id', 'לחלק חסר id'); return; }
+        text(pp + '.title', pt.title, true); text(pp + '.name', pt.name, false);
+        if (!Array.isArray(pt.stations) || !pt.stations.length) err(pp + '.stations', 'אין תחנות בחלק');
+        else pt.stations.forEach(id => { if (!sIds[id]) err(pp + '.stations', 'תחנה לא קיימת: ' + id); if (owner[id]) err(pp + '.stations', 'התחנה ' + id + ' נמצאת ביותר מחלק אחד'); owner[id] = pt.id; });
+        if (pt.path !== undefined) { if (!Array.isArray(pt.path) || pt.path.length < 2) err(pp + '.path', 'השביל צריך לפחות 2 נקודות'); else pt.path.forEach((q, i) => pos(pp + '.path[' + i + ']', q)); }
+        if (pt.finale !== (isl.finale && isl.finale.id) && pt.finale !== (isl.finaleAll && isl.finaleAll.id)) err(pp + '.finale', 'אתגר לא מוכר: ' + pt.finale);
+      });
+      isl.stations.forEach(st => { if (st && st.id && !owner[st.id]) err('parts', 'התחנה ' + st.id + ' לא שייכת לאף חלק'); });
+    }
+  }
+  if (isl.finaleAll !== undefined) {
+    const fa = isl.finaleAll, fp = 'finaleAll';
+    if (!fa || !isStr(fa.id) || !ID.test(fa.id) || sIds[fa.id]) err(fp + '.id', 'מזהה אתגר לא תקין או זהה למזהה תחנה');
+    text(fp + '.title', fa && fa.title, true); if (fa && fa.pos) pos(fp + '.pos', fa.pos);
+    const sub = validateIsland({ format: 1, id: 'x', contentVersion: '1', title: 'x', theme: isl.theme, map: isl.map, stations: [{ id: fa.id, title: fa.title || 'x', pos: fa.pos || [50, 50], items: fa.items || [] }] }, ctx);
+    sub.errors.forEach(e => err(fp + '.' + e.path.replace(/^stations\[0\]\./, ''), e.msg));
+    sub.warnings.forEach(e => warn(fp + '.' + e.path.replace(/^stations\[0\]\./, ''), e.msg));
+    const itIds = (fa.items || []).map(it => it && it.id);
+    (fa.fixed || []).forEach(id => { if (itIds.indexOf(id) < 0) err(fp + '.fixed', 'שאלה קבועה לא קיימת: ' + id); });
+    (fa.exclude || []).forEach(k => { if (!keys[k]) err(fp + '.exclude', 'שאלה לא קיימת: ' + k); });
+    const chs = {}; isl.stations.forEach(st => { if (st && st.ch !== undefined) chs[String(st.ch)] = (chs[String(st.ch)] || 0) + 1; });
+    Object.keys(fa.quota || {}).forEach(ch => { if (!chs[ch]) err(fp + '.quota', 'אין תחנות בפרק ' + ch); });
+    const n = (fa.fixed || []).length + Object.keys(fa.quota || {}).reduce((a, ch) => a + fa.quota[ch], 0);
+    if (fa.count !== undefined && fa.count !== n) warn(fp + '.count', 'count (' + fa.count + ') שונה מסכום הקבועות והמכסות (' + n + ')');
+  }
   return done();
   function done() { return { ok: errors.length === 0, errors: errors, warnings: warnings, note: 'בדיקה טכנית בלבד – לא בדיקה של נכונות התוכן' }; }
 }

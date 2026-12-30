@@ -7,7 +7,8 @@ import { icon } from './icons.js';
 import * as store from '../core/store.js';
 import * as prog from '../core/progress.js';
 import { themeOf } from '../core/content.js';
-import { newSession, stationQueue, finaleQueue } from '../core/session.js';
+import { newSession, stationQueue, finaleQueue, quotaFinaleQueue, weakQueue } from '../core/session.js';
+import { hasParts, partView, defaultPart, partCounts, trophyOf, allEntries, finaleOfSession } from '../core/parts.js';
 import { avatarImg } from './avatars.js';
 
 const VB_W = 300, VB_H = 400; // יחס 3:4 – כמו האיור. קואורדינטות ב-JSON הן באחוזים.
@@ -25,23 +26,27 @@ export function clearTheme() { document.body.removeAttribute('style'); document.
 export default {
   render(main, ctx, params) {
     const p = ctx.profile();
-    const isl = ctx.content.islands[params.island].data;
-    const theme = themeOf(ctx.content, isl);
-    const st = prog.islandState(p.id, isl.id);
+    const full = ctx.content.islands[params.island].data;
+    const theme = themeOf(ctx.content, full);
+    const st = prog.islandState(p.id, full.id);
+    // אי עם חלקים: מציגים חלק אחד בכל פעם. ההתקדמות משותפת – רק התצוגה מסוננת.
+    if (hasParts(full)) { const want = params.part || defaultPart(full, st); if (st.part !== want) { st.part = want; store.save(); } }
+    const isl = partView(full, st.part);
     const wrap = h('div', { class: 'island-screen' }); applyTheme(wrap, theme);
     main.appendChild(wrap);
 
-    const doneCount = st.stationsDone.length;
+    const doneCount = isl.stations.filter(s => st.stationsDone.indexOf(s.id) >= 0).length;
     const allDone = isl.stations.every(s => st.stationsDone.indexOf(s.id) >= 0);
     const currentIdx = isl.stations.findIndex(s => st.stationsDone.indexOf(s.id) < 0);
 
     wrap.appendChild(h('div', { class: 'screen-head' },
       h('button', { class: 'round-btn back', type: 'button', 'aria-label': ctx.homeScreen === 'title' ? 'חזרה למסך הפתיחה' : 'חזרה למפת העולם', onclick: () => { snd.tap(); ctx.go(ctx.homeScreen || 'world'); } }, icon('back')),
-      h('div', { class: 'plaque' }, h('h1', { text: isl.title }), h('small', { text: (st.trophy ? 'האוצר נפתח! · ' : '') + doneCount + ' מתוך ' + isl.stations.length + ' תחנות' })),
+      h('div', { class: 'plaque' }, h('h1', { text: isl.title }), h('small', { text: (isl.part ? isl.part.title + ' · ' : '') + (trophyOf(st, isl, isl.finale) ? 'האוצר נפתח! · ' : '') + doneCount + ' מתוך ' + isl.stations.length + ' תחנות' })),
       h('span', { class: 'round-btn', style: 'visibility:hidden', 'aria-hidden': 'true' })));
+    if (isl.part) wrap.appendChild(partTabs(ctx, full, st, isl.part.id));
 
     // --- המפה: איור ← שביל ← תחנות ← דמות ---
-    const map = h('div', { class: 'map island' }, img(theme.art.map, '', 'map-art'));
+    const map = h('div', { class: 'map island' }, img(isl.part && isl.part.map ? theme.art.map.replace(/[^/]+$/, isl.part.map) : theme.art.map, '', 'map-art'));
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + VB_W + ' ' + VB_H); svg.setAttribute('class', 'path-layer'); svg.setAttribute('aria-hidden', 'true');
@@ -73,10 +78,10 @@ export default {
             h('span', { class: 'party-comp', 'aria-hidden': 'true' }, img(theme.art.companion, '', 'comp')))
           : stone ? h('span', { class: 'stone-wrap' }, img(stone, '', 'marker stone'), state === 'locked' ? icon('lock', 'st-lock') : icon('flag', 'st-flag ' + state), state === 'done' ? icon('check', 'st-done') : null)
           : img('art/shared/station-' + state + '.svg', '', 'marker'),
-        h('span', { class: 'sign' }, state === 'done' ? icon('check', 'st-chk') : null, s.title)));
+        h('span', { class: 'sign' }, state === 'done' ? icon('check', 'st-chk') : null, s.title, state === 'done' && newGemItems(st, s).length ? h('span', { class: 'st-new', 'aria-label': 'יש שאלות חדשות', text: ' ✨' }) : null)));
     });
     if (isl.finale) {
-      const fState = st.trophy ? 'open' : (allDone ? 'ready' : 'locked');
+      const fState = trophyOf(st, isl, isl.finale) ? 'open' : (allDone ? 'ready' : 'locked');
       map.appendChild(h('button', { class: 'station finale ' + fState, type: 'button', style: pos(isl.finale.pos),
         'aria-label': isl.finale.title + (fState === 'locked' ? ' – נפתח אחרי כל התחנות' : fState === 'open' ? ' – האוצר נפתח' : ' – מוכן!'),
         onclick: () => tapFinale(ctx, isl, fState, wrap) },
@@ -93,7 +98,7 @@ export default {
     // --- פעולות ---
     const acts = h('div', { class: 'isl-acts' });
     if (st.session && !st.session.done) {
-      const where = st.session.mode === 'finale' ? isl.finale.title : (isl.stations.filter(s => s.id === st.session.station)[0] || {}).title;
+      const where = st.session.mode === 'finale' || st.session.finale ? (finaleOfSession(full, st.session) || {}).title : (full.stations.filter(s => s.id === st.session.station)[0] || {}).title;
       acts.appendChild(h('button', { class: 'big-btn btn-sun', type: 'button', onclick: () => { snd.tap(); ctx.go('station', { island: isl.id }); } },
         h('span', { class: 'row-l' }, icon('play'), 'להמשיך מאיפה שעצרת'), h('small', { text: (st.session.mode === 'practice' ? 'אימון: ' : '') + (where || 'מה שקשה לי') })));
     }
@@ -105,6 +110,20 @@ export default {
 };
 
 /** שביל רך: Catmull-Rom → Bezier (תצוגה בלבד) */
+/** בורר החלקים: שני שלטים מעל המפה. כל חלק – עם מספר התחנות שהושלמו בו. */
+function partTabs(ctx, full, st, cur) {
+  const row = h('div', { class: 'part-tabs', role: 'tablist', 'aria-label': 'חלקי המסע' });
+  full.parts.forEach(pt => {
+    const c = partCounts(st, pt), on = pt.id === cur;
+    const fin = partView(full, pt.id).finale;
+    row.appendChild(h('button', { class: 'part-tab' + (on ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': on ? 'true' : 'false',
+      onclick: () => { if (on) return; snd.tap(); ctx.go('island', { island: full.id, part: pt.id }); } },
+      h('b', { text: pt.name || pt.title }),
+      h('small', { text: pt.title + ' · ' + (trophyOf(st, full, fin) ? '🏆 ' : c.done === c.total ? '✓ ' : '') + c.done + ' מתוך ' + c.total })));
+  });
+  return row;
+}
+
 function smooth(p) {
   let d = 'M' + p[0][0].toFixed(1) + ',' + p[0][1].toFixed(1);
   for (let i = 0; i < p.length - 1; i++) {
@@ -148,13 +167,14 @@ const LEVELS = [{ id: 'learn', sup: 3, t: '🤝 לומדים יחד', d: 'ג׳ר
 function startSession(ctx, isl, sess, chosen) {
   const st = prog.islandState(ctx.pid, isl.id);
   const stObj = sess.station ? isl.stations.filter(x => x.id === sess.station)[0] : null;
+  if (sess.extra) chosen = true; // שאלות חדשות בתחנה שהושלמה – בלי בחירת רמה ובלי סינון
   if (isl.levels && stObj && stObj.skill && !chosen && !stObj.noLevels) {
     const cur = prog.levelOf(prog.skill(ctx.pid, isl.id, stObj.skill).sup).level;
     sheet(null, stObj.title, 'איך נתרגל הפעם? ' + (stObj.about || ''), (isl.levelLabels || LEVELS).map(l => ({ t: l.t + (l.id === cur ? ' ⭐' : ''), sub: l.d + (l.id === cur ? ' · מומלץ עכשיו' : ''), alt: l.id !== cur,
       fn: () => { if (l.id !== cur) prog.setSup(ctx.pid, isl.id, stObj.skill, l.sup); startSession(ctx, isl, sess, true); } })).concat([{ t: 'לא עכשיו', alt: true }]));
     return;
   }
-  if (isl.levels && stObj && stObj.skill) {
+  if (isl.levels && stObj && stObj.skill && !sess.extra) {
     sess.level = prog.levelOf(prog.skill(ctx.pid, isl.id, stObj.skill).sup).level;
     // אי סיפורי: "לומדים" = הסיפור ועוד כמה שאלות קלות; "מבינים" ו"לבד" = כל השאלות, בלי קטע הסיפור בתור
     if (isl.storyLevels) {
@@ -162,6 +182,7 @@ function startSession(ctx, isl, sess, chosen) {
       if (q.length) sess.queue = q;
     }
   }
+  if (isl.part && !sess.part) sess.part = isl.part.id;
   st.session = sess; store.save();
   ctx.go('station', { island: isl.id });
 }
@@ -189,35 +210,52 @@ function tapStation(ctx, isl, s, state, wrap) {
     confirmReplace(ctx, isl, wrap, newSession({ mode: 'adventure', island: isl.id, station: s.id, queue: queueFor(ctx, isl, s.id, 'adventure') }));
     return;
   }
+  // תחנה שהושלמה, ונוספו לה שאלות חדשות: אפשר לאסוף רק אותן – עם יהלומים, בלי לחזור על כל התחנה
+  const fresh = newGemItems(st, s);
+  if (fresh.length) {
+    sheet(wrap, s.title, 'כבר השלמת את התחנה הזאת! נוספו לה ' + (fresh.length === 1 ? 'שאלה חדשה אחת' : fresh.length + ' שאלות חדשות') + ' מדף החזרה. רוצה לאסוף את היהלומים שלהן? 💎', [
+      { t: '💎 לשאלות החדשות', fn: () => confirmReplace(ctx, isl, wrap, Object.assign(newSession({ mode: 'adventure', island: isl.id, station: s.id, queue: queueFor(ctx, isl, s.id, 'adventure').filter(e => fresh.indexOf(e.key) >= 0) }), { extra: true })) },
+      { t: '⭐ סבב אימון של כל התחנה', alt: true, fn: () => confirmReplace(ctx, isl, wrap, newSession({ mode: 'practice', island: isl.id, station: s.id, queue: queueFor(ctx, isl, s.id, 'practice') })) },
+      { t: 'לא עכשיו', alt: true }]);
+    return;
+  }
   sheet(wrap, s.title, 'כבר השלמת את התחנה הזאת! רוצה סבב אימון? בסופו מקבלים כוכב אימון ⭐', [
     { t: '⭐ סבב אימון', fn: () => confirmReplace(ctx, isl, wrap, newSession({ mode: 'practice', island: isl.id, station: s.id, queue: queueFor(ctx, isl, s.id, 'practice') })) },
     { t: 'לא עכשיו', alt: true }]);
 }
 
+/** שאלות בתחנה שעוד אין עליהן יהלום (למשל שאלות שנוספו אחרי שהתחנה הושלמה). */
+function newGemItems(st, s) { return s.items.filter(it => it.type !== 'story' && !st.gems[s.id + '/' + it.id]).map(it => s.id + '/' + it.id); }
+
 function tapFinale(ctx, isl, fState, wrap) {
   snd.tap();
   if (fState === 'locked') { sheet(wrap, isl.finale.title, 'האוצר מחכה בסוף השביל. הוא ייפתח אחרי שכל התחנות יושלמו 🗝️', [{ t: 'הבנתי' }]); return; }
   const st = prog.islandState(ctx.pid, isl.id);
-  if (st.session && !st.session.done && st.session.mode === 'finale') { ctx.go('station', { island: isl.id }); return; }
-  const q = finaleQueue(isl, prog.weakKeys(ctx.pid, isl.id), isl.finale.count || 8);
+  if (st.session && !st.session.done && st.session.mode === 'finale' && (st.session.part || null) === (isl.part ? isl.part.id : null)) { ctx.go('station', { island: isl.id }); return; }
+  const fullIsl = ctx.content.islands[isl.id].data;
+  const q = isl.finale.quota ? quotaFinaleQueue(fullIsl, isl.finale, prog.weakKeys(ctx.pid, isl.id)) : finaleQueue(isl, prog.weakKeys(ctx.pid, isl.id), isl.finale.count || 8);
   const intro = fState === 'open' ? 'כבר פתחת את האוצר! רוצה לנסות שוב את האתגר? בסופו מקבלים כוכב אימון ⭐' : 'הגעת לסוף השביל! עוד ' + q.length + ' שאלות מכל האי – ואז נפתח את האוצר.';
   sheet(wrap, isl.finale.title, intro, [
-    { t: fState === 'open' ? '⭐ לאתגר שוב' : '🗝️ לאתגר!', fn: () => confirmReplace(ctx, isl, wrap, newSession({ mode: fState === 'open' ? 'practice' : 'finale', island: isl.id, station: null, queue: q })) },
+    { t: fState === 'open' ? '⭐ לאתגר שוב' : '🗝️ לאתגר!', fn: () => confirmReplace(ctx, isl, wrap, Object.assign(newSession({ mode: fState === 'open' ? 'practice' : 'finale', island: isl.id, station: null, part: isl.part ? isl.part.id : null, queue: q }), { finale: true })) },
     { t: 'לא עכשיו', alt: true }]);
 }
 
 function practiceSheet(ctx, isl, wrap) {
   snd.tap();
   const st = prog.islandState(ctx.pid, isl.id);
-  const weak = prog.weakKeys(ctx.pid, isl.id);
+  // חיזוק לפי החלק המוצג: שאלות התחנות של החלק, ושאלות האתגר שלו
+  const fa = isl.finaleAll;
+  const entries = allEntries(isl).filter(e => !fa || e.station !== fa.id || isl.finale === fa);
+  const allWeak = prog.weakKeys(ctx.pid, isl.id);
+  const weak = entries.filter(e => allWeak.indexOf(e.key) >= 0).map(e => e.key);
   const btns = isl.stations.map(s => {
     const ok = isl.practiceOpen || st.stationsDone.indexOf(s.id) >= 0;
     return { t: (s.emoji ? s.emoji + ' ' : '') + s.title + (ok ? '' : ' 🔒'), disabled: !ok,
       fn: () => confirmReplace(ctx, isl, wrap, newSession({ mode: 'practice', island: isl.id, station: s.id, queue: queueFor(ctx, isl, s.id, 'practice') })) };
   });
   if (weak.length) btns.unshift({ t: '💪 לתרגל את מה שקשה לי (' + weak.length + ')', fn: () => {
-    const q = finaleQueue(isl, weak, weak.length);
-    confirmReplace(ctx, isl, wrap, newSession({ mode: 'practice', island: isl.id, station: null, queue: q }));
+    const q = weakQueue(entries, weak);
+    confirmReplace(ctx, isl, wrap, newSession({ mode: 'practice', island: isl.id, station: null, part: isl.part ? isl.part.id : null, queue: q }));
   } });
   btns.push({ t: 'סגירה', alt: true });
   sheet(wrap, isl.practiceOpen ? 'תרגול ממוקד 🎯' : 'מצב אימון ⭐', isl.practiceOpen ? 'בוחרים נושא ומתרגלים. בכל סבב השאלות מתחלפות, ובסופו מקבלים כוכב אימון ⭐' : 'בוחרים נושא שכבר עברת ומתרגלים שוב. בסוף כל סבב מקבלים כוכב אימון.', btns);

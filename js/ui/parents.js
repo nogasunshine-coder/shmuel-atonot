@@ -5,6 +5,7 @@ import { snd } from './fx.js';
 import * as store from '../core/store.js';
 import * as prog from '../core/progress.js';
 import { reviewList } from '../core/validate.js';
+import { allEntries, partCounts } from '../core/parts.js';
 import { gradeName } from './profiles.js';
 import { AVATARS, avatarImg } from './avatars.js';
 
@@ -131,7 +132,8 @@ function standalonePanel(main, ctx) {
   const st = prog.islandState(ctx.pid, isl.id);
   main.appendChild(h('div', { class: 'parents-head' }, h('h1', { text: 'אזור הורים' }), h('button', { class: 'link', type: 'button', text: 'סיום ←', onclick: () => ctx.go('title') })));
   const sum = h('div', { class: 'card' }, h('h2', { text: isl.title }),
-    h('p', { text: 'תחנות שהושלמו: ' + st.stationsDone.length + ' מתוך ' + isl.stations.length + (st.trophy ? ' · האתגר הגדול הושלם 🏆' : '') }),
+    h('p', { text: 'תחנות שהושלמו: ' + st.stationsDone.length + ' מתוך ' + isl.stations.length + (isl.finaleAll ? (st.trophy ? ' · ' + isl.finale.title + ' הושלם 🏆' : '') + (st.trophyAll ? ' · ' + isl.finaleAll.title + ' הושלם 🏆' : '') : (st.trophy ? ' · האתגר הגדול הושלם 🏆' : '')) }),
+    isl.parts ? h('p', { text: isl.parts.map(pt => pt.title + ' (' + pt.trail + '): ' + partCounts(st, pt).done + ' מתוך ' + partCounts(st, pt).total).join(' · ') }) : null,
     h('p', { text: 'יהלומים: ' + prog.gemCount(ctx.pid, isl.id) + ' · כוכבי אימון: ' + prog.starCount(ctx.pid) }));
   main.appendChild(sum);
   if (isl.levels) main.appendChild(skillsCard(ctx, isl));
@@ -139,9 +141,11 @@ function standalonePanel(main, ctx) {
   const wcard = h('div', { class: 'card' }, h('h2', { text: 'שאלות לחיזוק (' + weak.length + ')' }),
     h('p', { class: 'soft', text: 'שאלות שהיה קשה לענות עליהן בלי עזרה. הן חוזרות ראשונות באתגר הגדול.' }));
   const ul = h('ul', { class: 'review' });
+  const entries = allEntries(isl);
   weak.forEach(k => {
-    const parts = k.split('/'); const s = isl.stations.filter(x => x.id === parts[0])[0];
-    const it = s && s.items.filter(x => x.id === parts[1])[0];
+    const en = entries.filter(x => x.key === k)[0];
+    const s = en && (isl.stations.filter(x => x.id === en.station)[0] || isl.finaleAll);
+    const it = en && en.item;
     if (it) ul.appendChild(h('li', {}, h('b', { text: s.title }), h('div', { text: it.type === 'gen' ? 'תרגילים מהתחנה הזאת (המספרים מתחלפים בכל פעם)' : (it.prompt || it.statement || it.sentence || '').replace(/\*\*/g, '') })));
   });
   wcard.appendChild(ul); main.appendChild(wcard);

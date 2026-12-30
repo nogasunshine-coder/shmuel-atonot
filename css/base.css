@@ -397,3 +397,19 @@ button:focus, a:focus, input:focus, select:focus { outline: 3px solid #c97f12; o
 
 /* סמלי תגמולים: תמיד ביחס המקורי של האיור (לא נמתחים ולא נמעכים) */
 .chip .ci, .gem-pop, .gem-row img, .badge img, .marker.chest { object-fit: contain; -webkit-flex: none; flex: none; }
+
+/* --- חלקי המסע (אי עם כמה חלקים) --- */
+.part-tabs { display: -webkit-box; display: -webkit-flex; display: flex; margin: 2px 0 8px; }
+.part-tab { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin: 0 3px; padding: 6px 8px; border: 0; border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 2px var(--soft); font: inherit; text-align: center; cursor: pointer; opacity: .82; }
+.part-tab b { display: block; font-size: .9rem; line-height: 1.25; }
+.part-tab small { display: block; font-size: .74rem; color: var(--muted); margin-top: 1px; }
+.part-tab.on { opacity: 1; box-shadow: inset 0 0 0 3px var(--accent); background: var(--soft); }
+.card > .teacher-tag { display: table; margin: 0 auto 6px; }
+.teacher-tag.deepen { background: var(--card); box-shadow: inset 0 0 0 1px var(--soft); }
+.tf-fix { margin-top: 10px; }
+/* סידור של רשימה ארוכה: כרטיס שנבחר יוצא מהמאגר, והמשבצות הריקות מקוצרות לשורה אחת */
+.tile.gone { display: none; }
+.seq.long { margin-top: 10px; }
+.seq .slot.rest { min-height: 0; padding: 6px 12px; border-style: dashed; color: var(--muted); font-size: .85rem; text-align: center; display: block; }
+.pool.long .tile { margin: 3px; padding: 6px 10px; min-height: 0; font-size: .95rem; line-height: 1.35; }
+.seq.long .slot { min-height: 34px; margin-bottom: 4px; padding: 3px 8px; font-size: .92rem; line-height: 1.35; }
