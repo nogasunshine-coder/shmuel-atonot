@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import * as store from '../core/store.js';
 import * as prog from '../core/progress.js';
 import { avatarImg } from './avatars.js';
+import { titleSign } from './sign.js';
 
 const GRADES = ['', 'א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳'];
 export function gradeName(g) { return GRADES[g] ? 'כיתה ' + GRADES[g] : ''; }
@@ -16,8 +17,7 @@ export default {
     const scene = h('section', { class: 'title-screen' });
     scene.appendChild(h('div', { class: 'logo' },
       h('span', { class: 'logo-badge', text: 'NI' }),
-      h('h1', { class: 'logo-title', text: 'איי הלמידה' }),
-      h('p', { text: 'בוחרים דמות ויוצאות להרפתקה' })));
+      titleSign('איי הלמידה', 'בוחרים דמות ויוצאות להרפתקה')));
     // פרופילים פעילים – כרטיסי צעצוע. פרופיל לא פעיל – רמז קטן ועדין בנפרד.
     const grid = h('div', { class: 'profiles' });
     const ghosts = h('div', { class: 'ghosts' });

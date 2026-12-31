@@ -8,6 +8,7 @@ import { themeOf } from '../core/content.js';
 import { applyTheme } from './island.js';
 import { AVATARS, avatarImg } from './avatars.js';
 import { icon } from './icons.js';
+import { titleSign } from './sign.js';
 
 export default {
   render(main, ctx) {
@@ -21,8 +22,7 @@ export default {
 
     wrap.appendChild(h('div', { class: 'logo' },
       img('art/ui/ni-logo-flat.png', 'NI', 'ni-logo'),
-      h('h1', { class: 'logo-title', text: isl.title }),
-      isl.subtitle ? h('p', { text: isl.subtitle }) : null));
+      titleSign(isl.title, isl.subtitle))); // שלט אחד: כותרת ותת־כותרת (רכיב משותף, js/ui/sign.js)
 
     const fresh = !st.stationsDone.length && !st.session;
     // מלווה (לואיסה): ג׳רלד מימין לבועה ולואיסה משמאלה – שתיהן ממסגרות את הבועה, באותו קו תחתון
